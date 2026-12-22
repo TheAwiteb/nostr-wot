@@ -17,7 +17,7 @@ relationships, then run the algorithms on them to analyze the Web of Trust
 ### Dump WoT
 
 ```rust
-use nostr_wot::WotGraph;
+use nostr_wot::{WotGraph, relations::Relation};
 use nostr::key::Keys;
 
 let mut graph = WotGraph::new();
@@ -71,7 +71,7 @@ graph.export_to_file_gzip("filename.nostr_wot.gz").unwrap();
 ```rust
 // ... (your exported graph somewhere in the scope)
 // Import the graph from gzip-compressed bytes
-let graph = WotGraph::import(&exported_graph).unwrap();
+let graph = WotGraph::import_gzip(&exported_graph).unwrap();
 // Import the graph from a gzip-compressed file
 let graph = WotGraph::import_from_file_gzip("filename.nostr_wot.gz").unwrap();
 ```
