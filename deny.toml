@@ -1,8 +1,3 @@
-[advisories]
-ignore = [
-  { id = "RUSTSEC-2024-0384", reason = "Reported to `rust-nostr/nostr` and it's WIP" },
-]
-
 [bans]
 multiple-versions = "deny"
 wildcards = 'deny'
@@ -13,6 +8,7 @@ deny = [
   { crate = "cmake", use-instead = "cc" },
 ]
 skip = [
+  { crate = "bitcoin-internals@0.6.0", reason = "bitcoin_hashes uses this old version" },
   { crate = "hashbrown@0.15.5", reason = "petgraph uses this old version" },
 ]
 
