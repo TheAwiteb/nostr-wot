@@ -3,6 +3,10 @@ use petgraph::{Direction, graph::NodeIndex};
 
 use crate::{WotGraph, relations::Relation};
 
+fn random_pkey() -> [u8; 32] {
+    Keys::generate().public_key().to_bytes()
+}
+
 mod export_import {
     use std::io::{self, Cursor, Read};
 
@@ -408,12 +412,26 @@ mod basic_operations {
     use super::*;
 
     #[test]
+    fn node_index_by_pkey() {
+        let mut graph = WotGraph::new();
+        let pkey = random_pkey();
+
+        assert_eq!(graph.node_index(&pkey), None);
+
+        let node = graph.add_node_pkey(&pkey).unwrap();
+
+        assert_eq!(graph.node_index(&pkey), Some(node));
+        assert_eq!(graph.add_node_pkey(&pkey), Some(node));
+        assert_eq!(graph.node_index(&random_pkey()), None);
+    }
+
+    #[test]
     fn neighbors_no_outgoing() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p2, p1, Relation::Follow);
         graph.add_edge(p2, p3, Relation::Follow);
@@ -427,9 +445,9 @@ mod basic_operations {
     fn neighbors_outgoing() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p2, p1, Relation::Follow);
         graph.add_edge(p2, p3, Relation::Follow);
@@ -447,9 +465,9 @@ mod basic_operations {
     fn neighbors_incoming() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p2, p1, Relation::Follow);
         graph.add_edge(p3, p1, Relation::Follow);
@@ -467,9 +485,9 @@ mod basic_operations {
     fn neighbors_no_incoming() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p1, p2, Relation::Follow);
         graph.add_edge(p1, p3, Relation::Follow);
@@ -484,10 +502,10 @@ mod basic_operations {
     fn no_neighbors_in_hops() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p4 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p4 = graph.add_node_pkey(&random_pkey()).unwrap();
 
 
         graph.add_edge(p1, p2, Relation::Follow);
@@ -505,10 +523,10 @@ mod basic_operations {
     fn no_incoming_neighbors_in_hops() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p4 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p4 = graph.add_node_pkey(&random_pkey()).unwrap();
 
 
         graph.add_edge(p1, p2, Relation::Follow);
@@ -526,10 +544,10 @@ mod basic_operations {
     fn no_outgoing_neighbors_in_hops() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p4 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p4 = graph.add_node_pkey(&random_pkey()).unwrap();
 
 
         graph.add_edge(p2, p1, Relation::Follow);
@@ -547,10 +565,10 @@ mod basic_operations {
     fn one_neighbors_in_hops() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p4 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p4 = graph.add_node_pkey(&random_pkey()).unwrap();
 
 
         graph.add_edge(p1, p2, Relation::Follow);
@@ -568,10 +586,10 @@ mod basic_operations {
     fn two_hops_neighbors() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p4 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p4 = graph.add_node_pkey(&random_pkey()).unwrap();
 
 
         graph.add_edge(p1, p2, Relation::Follow);
@@ -593,11 +611,11 @@ mod basic_operations {
     fn three_hops_neighbors() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p4 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p5 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p4 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p5 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         // p1 -> p2 -> p3 -> p4 -> p5
         graph.add_edge(p1, p2, Relation::Follow);
@@ -714,8 +732,8 @@ mod dump_wot {
     fn direct_follow_no_mute() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p1, p2, Relation::Follow);
 
@@ -727,8 +745,8 @@ mod dump_wot {
     fn direct_mute_no_follow() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p1, p2, Relation::Mute);
 
@@ -740,8 +758,8 @@ mod dump_wot {
     fn direct_follow_and_mute_from_source_should_not_count() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p1, p2, Relation::Follow);
         graph.add_edge(p1, p2, Relation::Mute);
@@ -754,9 +772,9 @@ mod dump_wot {
     fn indirect_follow_no_mute() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p1, p2, Relation::Follow);
         graph.add_edge(p2, p3, Relation::Follow);
@@ -770,9 +788,9 @@ mod dump_wot {
     fn indirect_mute_no_follow() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p1, p2, Relation::Follow);
         graph.add_edge(p2, p3, Relation::Mute);
@@ -786,11 +804,11 @@ mod dump_wot {
     fn mixed_follow_and_mute_within_hops() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p4 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p5 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p4 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p5 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p1, p2, Relation::Follow);
         graph.add_edge(p2, p5, Relation::Follow);
@@ -811,10 +829,10 @@ mod dump_wot {
     fn multiple_paths_to_same_intermediate_node() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p4 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p4 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p1, p2, Relation::Follow);
         graph.add_edge(p1, p3, Relation::Follow);
@@ -831,9 +849,9 @@ mod dump_wot {
     fn no_path_between_source_and_target() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p3, p2, Relation::Follow);
         graph.add_edge(p3, p1, Relation::Follow);
@@ -848,9 +866,9 @@ mod dump_wot {
     fn max_hops_zero() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p1, p2, Relation::Follow);
         graph.add_edge(p3, p2, Relation::Follow);
@@ -862,13 +880,13 @@ mod dump_wot {
     fn multiple_paths_different_relations() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p4 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p5 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p6 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p7 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p4 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p5 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p6 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p7 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p1, p2, Relation::Follow);
         graph.add_edge(p2, p5, Relation::Follow); // +1
@@ -891,13 +909,13 @@ mod dump_wot {
     fn complex_multiple_hops() {
         let mut graph = WotGraph::new();
 
-        let p1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p4 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p5 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p6 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-        let p7 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+        let p1 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p2 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p3 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p4 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p5 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p6 = graph.add_node_pkey(&random_pkey()).unwrap();
+        let p7 = graph.add_node_pkey(&random_pkey()).unwrap();
 
         graph.add_edge(p1, p2, Relation::Follow);
         graph.add_edge(p2, p7, Relation::Follow); // +1

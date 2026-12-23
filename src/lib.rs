@@ -19,7 +19,6 @@ use std::{
 };
 
 use flate2::{Compression, read::GzDecoder, write::GzEncoder};
-use nostr::key::PublicKey;
 use petgraph::{
     Direction,
     graph::{DiGraph, EdgeIndex, NodeIndex},
@@ -129,10 +128,10 @@ impl WotGraph {
         &mut self.inner
     }
 
-    /// Returns the node index by public key. Returns `None` if the there is no
-    /// match
-    pub fn node_index(&self, pkey: &PublicKey) -> Option<NodeIndex> {
-        let pkey_hash = utils::hash_bytes(pkey.as_bytes());
+    /// Returns the node index by the 32 bytes of a public key. Returns `None`
+    /// if the there is no match
+    pub fn node_index(&self, pkey: &[u8; 32]) -> Option<NodeIndex> {
+        let pkey_hash = utils::hash_bytes(pkey);
         self.inner
             .node_indices()
             .find(|idx| self.inner[*idx] == pkey_hash)
@@ -184,13 +183,13 @@ impl WotGraph {
         self.inner.try_add_node(node).ok()
     }
 
-    /// Add a new node from public key.
+    /// Add a new node from the 32 bytes of a public key.
     ///
     /// This will create the node if the it's not exists.
     ///
     /// Returns `None` if the graph is full.
-    pub fn add_node_pkey(&mut self, pkey: &PublicKey) -> Option<NodeIndex> {
-        let pkey_hash = utils::hash_bytes(pkey.as_bytes());
+    pub fn add_node_pkey(&mut self, pkey: &[u8; 32]) -> Option<NodeIndex> {
+        let pkey_hash = utils::hash_bytes(pkey);
         if let Some(idx) = self
             .inner
             .node_indices()

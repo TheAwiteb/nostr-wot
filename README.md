@@ -24,10 +24,10 @@ let mut graph = WotGraph::new();
 
 // Generate and add public keys as nodes to the graph
 // (`Keys::generate` needs the `os-rng` feature of `nostr`)
-let node1 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-let node2 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-let node3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
-let node4 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
+let node1 = graph.add_node_pkey(Keys::generate().public_key().as_bytes()).unwrap();
+let node2 = graph.add_node_pkey(Keys::generate().public_key().as_bytes()).unwrap();
+let node3 = graph.add_node_pkey(Keys::generate().public_key().as_bytes()).unwrap();
+let node4 = graph.add_node_pkey(Keys::generate().public_key().as_bytes()).unwrap();
 
 // Define the relationships between nodes
 graph.add_edge(node1, node2, Relation::Follow).unwrap();
