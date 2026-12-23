@@ -43,18 +43,21 @@ pub impl crate::GraphType {
             })
     }
 
-    /// Counts how many nodes in the source's following hops (up to `max_hops`)
-    /// have the given `relation` with the target.
+    /// Counts how many nodes within the source's following hops (up to
+    /// `max_hops`) have the given `relation` to the target.
     ///
-    /// For each hop, checks if any node in that hop has the specified relation
-    /// to the target. Each node is only counted once even if it appears in
-    /// multiple hops.
+    /// A node is counted if it is reachable from `source` in at most `max_hops`
+    /// hops by following outgoing `Follow` edges and has an edge with
+    /// `relation` pointing to `target`. Each node is counted at most once, even
+    /// if it is reachable through multiple paths.
     ///
     /// # Time Complexity
-    /// O(V + E) where V is reachable vertices and E is their edges
+    /// O(V + E), where V is the vertices reachable from `source` within
+    /// `max_hops` and E includes their outgoing edges plus the incoming edges
+    /// of `target`.
     ///
     /// # Space Complexity
-    /// O(V) for visited set and current level storage
+    /// O(V) for the visited set, BFS frontiers, and target incoming neighbors.
     fn count_matches_in_hops(
         &self,
         source: NodeIndex,
@@ -83,8 +86,9 @@ pub impl crate::GraphType {
             return usize::from(target_incoming.contains(&source));
         }
 
-        // track visited nodes to Prevent counting the same node multiple times
-        let mut visited = HashSet::new();
+        // Track visited nodes to prevent counting the same node multiple times
+        // and prevent duplicates from entering the BFS frontier.
+        let mut visited = HashSet::from([source]);
 
         // BFS frontier: nodes at the current hop level
         let mut current_level = vec![source];
@@ -96,7 +100,7 @@ pub impl crate::GraphType {
         // Hop N: nodes N steps away from source via Follow edges
         for hop in 0..=max_hops {
             for node in &current_level {
-                if visited.insert(*node) && target_incoming.contains(node) {
+                if target_incoming.contains(node) {
                     count += 1;
                 }
             }
@@ -107,15 +111,19 @@ pub impl crate::GraphType {
             }
 
             // Build the next level of the BFS frontier by collecting all outgoing
-            // Follow edges from current level nodes.
-            // Filter out already-visited nodes to prevent cycles and redundant work.
-            current_level = current_level
-                .iter()
-                .flat_map(|idx| {
-                    self.get_matches_neighbors(*idx, Relation::Follow, Direction::Outgoing)
-                })
-                .filter(|idx| !visited.contains(idx))
-                .collect();
+            // Follow edges from current level nodes. Mark nodes as visited when
+            // enqueued so duplicates never enter the frontier.
+            let mut next_level = Vec::new();
+            for node in &current_level {
+                for neighbor in
+                    self.get_matches_neighbors(*node, Relation::Follow, Direction::Outgoing)
+                {
+                    if visited.insert(neighbor) {
+                        next_level.push(neighbor);
+                    }
+                }
+            }
+            current_level = next_level;
 
             // if no more nodes to explore, exit early
             if current_level.is_empty() {

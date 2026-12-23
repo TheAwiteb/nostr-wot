@@ -5,8 +5,8 @@ A lightweight nostr WoT (Web of Trust) library designed for simplicity and speed
 ## Algorithms
 
 Currently, it only supports **dump WoT**, which calculates the difference
-between the number of public keys in the source's contact list that follow the
-target and the number that mute it.
+between the number of public keys within the source's following hops that
+follow the target and the number that mute it.
 
 ## Examples
 

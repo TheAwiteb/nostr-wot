@@ -346,18 +346,21 @@ impl WotGraph {
         )
     }
 
-    /// Counts how many nodes in the source's following hops (up to `max_hops`)
-    /// have the given `relation` with the target.
+    /// Counts how many nodes within the source's following hops (up to
+    /// `max_hops`) have the given `relation` to the target.
     ///
-    /// For each hop, checks if any node in that hop has the specified relation
-    /// to the target. Each node is only counted once even if it appears in
-    /// multiple hops.
+    /// A node is counted if it is reachable from `source` in at most `max_hops`
+    /// hops by following outgoing `Follow` edges and has an edge with
+    /// `relation` pointing to `target`. Each node is counted at most once, even
+    /// if it is reachable through multiple paths.
     ///
     /// # Time Complexity
-    /// O(V + E) where V is reachable vertices and E is their edges
+    /// O(V + E), where V is the vertices reachable from `source` within
+    /// `max_hops` and E includes their outgoing edges plus the incoming edges
+    /// of `target`.
     ///
     /// # Space Complexity
-    /// O(V) for visited set and current level storage
+    /// O(V) for the visited set, BFS frontiers, and target incoming neighbors.
     #[inline(always)]
     pub fn count_neighbors_in_hops(
         &self,
@@ -375,11 +378,11 @@ impl WotGraph {
         )
     }
 
-    /// Counts the trust score between source and target within max_hops
-    /// distance. The score is calculated as (follow_count - mute_count),
-    /// where follow_count is the number of nodes following the target
-    /// within `max_hops` from source, and mute_count is the number
-    /// of nodes muting the target within the same distance.
+    /// Counts the trust score between source and target within `max_hops`
+    /// following hops. The score is calculated as (follow_count - mute_count),
+    /// where follow_count is the number of nodes following the target within
+    /// `max_hops` hops of the source, and mute_count is the number of nodes
+    /// muting the target within the same distance.
     #[inline(always)]
     pub fn dump_wot(&self, source: NodeIndex, target: NodeIndex, max_hops: u8) -> isize {
         traits::dump_wot::DumpWotExt::dump_wot(&self.inner, source, target, max_hops)

@@ -670,6 +670,41 @@ mod basic_operations {
             0
         );
     }
+
+    #[test]
+    fn hop_count_deduplicates_frontier_on_parallel_edges() {
+        const LAYERS: usize = 15;
+        const BACK_EDGES: usize = 1000;
+
+        let mut graph = WotGraph::new();
+        let source = graph.add_node(0).unwrap();
+        let mut current = source;
+        for layer in 1..=LAYERS {
+            let next = graph.add_node(layer as u64).unwrap();
+            graph.add_edge(current, next, Relation::Follow).unwrap();
+            graph.add_edge(current, next, Relation::Follow).unwrap();
+            current = next;
+        }
+        let target = graph.add_node(100).unwrap();
+        graph.add_edge(current, target, Relation::Follow).unwrap();
+
+        for layer in 1..=LAYERS {
+            let node = node_idx(&graph, layer as u64);
+            for _ in 0..BACK_EDGES {
+                graph.add_edge(node, source, Relation::Follow).unwrap();
+            }
+        }
+
+        let started = std::time::Instant::now();
+        let count = graph.count_neighbors_in_hops(source, target, Relation::Follow, LAYERS as u8);
+        let elapsed = started.elapsed();
+
+        assert_eq!(count, 1);
+        assert!(
+            elapsed < std::time::Duration::from_millis(500),
+            "BFS frontier contains duplicates (took {elapsed:?})"
+        );
+    }
 }
 
 mod dump_wot {

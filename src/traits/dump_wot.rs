@@ -15,11 +15,11 @@ use crate::{relations::Relation, traits::basic::BasicOperationsExt};
 
 #[easy_ext::ext(DumpWotExt)]
 pub impl crate::GraphType {
-    /// Counts the trust score between source and target within max_hops
-    /// distance. The score is calculated as (follow_count - mute_count),
-    /// where follow_count is the number of nodes following the target
-    /// within `max_hops` from source, and mute_count is the number
-    /// of nodes muting the target within the same distance.
+    /// Counts the trust score between source and target within `max_hops`
+    /// following hops. The score is calculated as (follow_count - mute_count),
+    /// where follow_count is the number of nodes following the target within
+    /// `max_hops` hops of the source, and mute_count is the number of nodes
+    /// muting the target within the same distance.
     #[inline]
     fn dump_wot(&self, source: NodeIndex, target: NodeIndex, max_hops: u8) -> isize {
         isize::try_from(self.count_matches_in_hops(source, target, Relation::Follow, max_hops))
