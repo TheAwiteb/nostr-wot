@@ -1,0 +1,8 @@
+wss://nos.lol
+wss://nostr.4rs.nl
+wss://nostr.mom
+wss://nostr.oxtr.dev
+wss://pyramid.fiatjaf.com
+wss://pyramid.fiatjaf.com/inbox
+wss://relay.damus.io
+wss://relay.primal.net

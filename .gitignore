@@ -1,2 +1,4 @@
 /target
 Cargo.lock
+/benches/data/*.nostr_wot*
+/benches/data/nak/nak.log

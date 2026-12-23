@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Expose inner graph - by Awiteb
 - Wot traits - by Awiteb
 - `WotGraph::add_unique_node` function - by Awiteb
+- Add real Nostr benchmark pipeline - by Awiteb
 
 ### Breaking Change
 
