@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Documentation
 
 - Run README examples as doctests - by Awiteb
+- Warn about index invalidation in inner_mut - by Awiteb
 
 ### Fixed
 

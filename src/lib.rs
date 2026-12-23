@@ -116,6 +116,14 @@ impl WotGraph {
     }
 
     /// The mutable inner [`petgraph::Graph`] instance.
+    ///
+    /// # Warning
+    ///
+    /// Node and edge indexes are not stable across removals: `remove_node` and
+    /// `remove_edge` use `swap_remove`, so the last node or edge moves into the
+    /// removed slot. Previously obtained [`NodeIndex`] and [`EdgeIndex`] values
+    /// may then point to a different element or be out of bounds. Re-obtain
+    /// indexes after removing elements instead of reusing old ones.
     #[inline]
     pub fn inner_mut(&mut self) -> &mut GraphType {
         &mut self.inner
