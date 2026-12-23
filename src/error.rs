@@ -18,6 +18,8 @@ pub enum GraphSerializationError {
     InsufficientData(usize),
     #[error("Node not found in graph: {0}")]
     NodeNotFound(u64),
+    #[error("Invalid graph header: {0}")]
+    InvalidHeader(&'static str),
 }
 
 

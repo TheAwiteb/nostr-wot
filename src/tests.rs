@@ -73,6 +73,32 @@ mod export_import {
     }
 
     #[test]
+    fn huge_serialized_capacities_are_bounded() {
+        let data = encoded_header(u64::MAX, u64::MAX, 0, 0);
+        let graph = WotGraph::import(&data).unwrap();
+
+        assert_eq!(graph.inner.raw_nodes().len(), 0);
+        assert_eq!(graph.inner.raw_edges().len(), 0);
+        let max_capacity = crate::parser::MAX_PREALLOCATED_CAPACITY;
+        assert_eq!(graph.inner.capacity(), (max_capacity, max_capacity));
+    }
+
+    #[test]
+    fn small_serialized_capacities_are_used_for_preallocation() {
+        let data = encoded_header(16, 32, 0, 0);
+        let graph = WotGraph::import(&data).unwrap();
+
+        assert_eq!(graph.inner.capacity(), (16, 32));
+    }
+
+    #[test]
+    fn overflowing_counts_are_rejected() {
+        let data = encoded_header(0, 0, u64::MAX, u64::MAX);
+
+        assert!(WotGraph::import(&data).is_err());
+    }
+
+    #[test]
     fn invalid_data() {
         let invalid_data = [3; 30]; // Not a valid exported graph
         assert!(WotGraph::import(&invalid_data).is_err());
@@ -142,6 +168,18 @@ mod export_import {
             graph.inner.raw_edges().len(),
             imported.inner.raw_edges().len()
         );
+    }
+
+    fn encoded_header(
+        nodes_capacity: u64,
+        edges_capacity: u64,
+        num_nodes: u64,
+        num_edges: u64,
+    ) -> Vec<u8> {
+        [nodes_capacity, edges_capacity, num_nodes, num_edges]
+            .into_iter()
+            .flat_map(u64::to_le_bytes)
+            .collect()
     }
 }
 

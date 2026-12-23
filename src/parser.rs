@@ -18,6 +18,18 @@ use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
 
 use crate::error::GraphSerializationError;
 
+/// Maximum capacity preallocated from untrusted serialized capacities.
+///
+/// At this cap, the node and edge vectors plus the node lookup map
+/// preallocate roughly 10 MiB in the worst case.
+pub(crate) const MAX_PREALLOCATED_CAPACITY: usize = 160 * 1024;
+
+fn bounded_capacity(raw: u64) -> usize {
+    usize::try_from(raw)
+        .unwrap_or(usize::MAX)
+        .min(MAX_PREALLOCATED_CAPACITY)
+}
+
 /// Export the graph nodes and edges in a binary format (little-endian)
 ///
 /// Format:
@@ -63,21 +75,31 @@ pub fn import_graph<R: Read>(mut data: R) -> Result<crate::GraphType, crate::err
         .map_err(|_| GraphSerializationError::InsufficientData(32))?;
     let mut header = Cursor::new(header);
 
-    // Read header
-    let nodes_capacity = header.read_u64::<LittleEndian>()? as usize;
-    let edges_capacity = header.read_u64::<LittleEndian>()? as usize;
-    let num_nodes = header.read_u64::<LittleEndian>()? as usize;
-    let num_edges = header.read_u64::<LittleEndian>()? as usize;
+    // The serialized capacities come from untrusted input, so clamp them before
+    // using them as preallocation hints.
+    let nodes_capacity = bounded_capacity(header.read_u64::<LittleEndian>()?);
+    let edges_capacity = bounded_capacity(header.read_u64::<LittleEndian>()?);
+    let num_nodes = usize::try_from(header.read_u64::<LittleEndian>()?)
+        .map_err(|_| GraphSerializationError::InvalidHeader("node count overflows usize"))?;
+    let num_edges = usize::try_from(header.read_u64::<LittleEndian>()?)
+        .map_err(|_| GraphSerializationError::InvalidHeader("edge count overflows usize"))?;
 
-    let expected_size = 32 + (num_nodes * 8) + (num_edges * 17);
-    // Create graph with appropriate capacity
-    // FIXME: Switch to `try_reserve` once it becomes available in petgraph.
-    // Pull Request: <https://github.com/petgraph/petgraph/pull/934>
+    let expected_size = num_nodes
+        .checked_mul(8)
+        .and_then(|nodes_size| {
+            num_edges
+                .checked_mul(17)
+                .and_then(|edges_size| nodes_size.checked_add(edges_size))
+        })
+        .and_then(|size| size.checked_add(32))
+        .ok_or(GraphSerializationError::InvalidHeader(
+            "graph size overflows usize",
+        ))?;
+
     let mut graph = crate::GraphType::with_capacity(nodes_capacity, edges_capacity);
 
     // Build a map for fast node lookup
-    let mut node_map = HashMap::new();
-    node_map.try_reserve(num_nodes)?;
+    let mut node_map = HashMap::with_capacity(nodes_capacity);
 
     // Read nodes
     for _ in 0..num_nodes {
