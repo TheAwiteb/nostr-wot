@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Wot traits - by Awiteb
 - `WotGraph::add_unique_node` function - by Awiteb
 
+### Breaking Change
+
+- Change MSRV to 1.95.0 - by Awiteb
+
 ### Dependencies
 
 - Init the deps - by Awiteb
