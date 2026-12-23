@@ -20,6 +20,8 @@ pub enum GraphSerializationError {
     NodeNotFound(u64),
     #[error("Invalid graph header: {0}")]
     InvalidHeader(&'static str),
+    #[error("Invalid relation: {0}")]
+    InvalidRelation(u8),
 }
 
 

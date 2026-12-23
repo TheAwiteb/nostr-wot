@@ -16,7 +16,7 @@ use std::{
 
 use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
 
-use crate::error::GraphSerializationError;
+use crate::{error::GraphSerializationError, relations::Relation};
 
 /// Maximum capacity preallocated from untrusted serialized capacities.
 ///
@@ -115,9 +115,10 @@ pub fn import_graph<R: Read>(mut data: R) -> Result<crate::GraphType, crate::err
         let source_weight = data
             .read_u64::<LittleEndian>()
             .map_err(|_| GraphSerializationError::InsufficientData(expected_size))?;
-        let relation = data
-            .read_u8()
-            .map_err(|_| GraphSerializationError::InsufficientData(expected_size))?;
+        let relation = Relation::try_from(
+            data.read_u8()
+                .map_err(|_| GraphSerializationError::InsufficientData(expected_size))?,
+        )?;
         let target_weight = data
             .read_u64::<LittleEndian>()
             .map_err(|_| GraphSerializationError::InsufficientData(expected_size))?;
@@ -129,7 +130,7 @@ pub fn import_graph<R: Read>(mut data: R) -> Result<crate::GraphType, crate::err
             .get(&target_weight)
             .ok_or(GraphSerializationError::NodeNotFound(target_weight))?;
 
-        graph.add_edge(*source_idx, *target_idx, relation);
+        graph.add_edge(*source_idx, *target_idx, relation as u8);
     }
 
     Ok(graph)

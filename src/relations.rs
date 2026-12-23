@@ -9,10 +9,24 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
+use crate::error::GraphSerializationError;
+
 /// Relations of the graph
 #[repr(u8)]
 #[derive(Clone, Copy)]
 pub enum Relation {
     Follow,
     Mute,
+}
+
+impl TryFrom<u8> for Relation {
+    type Error = GraphSerializationError;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        match value {
+            value if value == Self::Follow as u8 => Ok(Self::Follow),
+            value if value == Self::Mute as u8 => Ok(Self::Mute),
+            value => Err(GraphSerializationError::InvalidRelation(value)),
+        }
+    }
 }

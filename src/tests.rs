@@ -92,6 +92,40 @@ mod export_import {
     }
 
     #[test]
+    fn invalid_relation_is_rejected() {
+        let mut data = encoded_header(0, 0, 1, 1);
+        data.extend_from_slice(&7u64.to_le_bytes()); // node weight
+        data.extend_from_slice(&7u64.to_le_bytes()); // source weight
+        data.push(u8::MAX); // invalid relation
+        data.extend_from_slice(&7u64.to_le_bytes()); // target weight
+
+        let err = match WotGraph::import(&data) {
+            Ok(_) => panic!("invalid relation should be rejected"),
+            Err(err) => err,
+        };
+        assert!(matches!(
+            err,
+            crate::error::Error::GraphSerializationError(
+                crate::error::GraphSerializationError::InvalidRelation(value)
+            ) if value == u8::MAX
+        ));
+    }
+
+    #[test]
+    fn valid_relations_are_imported() {
+        for relation in [Relation::Follow, Relation::Mute] {
+            let mut data = encoded_header(0, 0, 1, 1);
+            data.extend_from_slice(&7u64.to_le_bytes()); // node weight
+            data.extend_from_slice(&7u64.to_le_bytes()); // source weight
+            data.push(relation as u8);
+            data.extend_from_slice(&7u64.to_le_bytes()); // target weight
+
+            let graph = WotGraph::import(&data).unwrap();
+            assert_eq!(graph.inner.raw_edges()[0].weight, relation as u8);
+        }
+    }
+
+    #[test]
     fn overflowing_counts_are_rejected() {
         let data = encoded_header(0, 0, u64::MAX, u64::MAX);
 
