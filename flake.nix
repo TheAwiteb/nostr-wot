@@ -17,7 +17,7 @@
       let
         overlays = [ (import rust-overlay) ];
         pkgs = import nixpkgs { inherit system overlays; };
-        MSRV = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).package.rust-version;
+        MSRV = (fromTOML (builtins.readFile ./Cargo.toml)).package.rust-version;
         msrvToolchain = pkgs.rust-bin.stable.${MSRV};
       in
       with pkgs;
