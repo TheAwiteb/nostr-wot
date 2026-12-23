@@ -67,6 +67,7 @@ mod export_import {
             .add_edge(node_idx(&graph, 1), node_idx(&graph, 2), Relation::Follow)
             .unwrap();
         let exported_graph = graph.export().unwrap();
+        assert_eq!(exported_graph.len(), 32 + 2 * 8 + 9);
         drop(graph);
 
         let graph = WotGraph::import(&exported_graph).unwrap();
@@ -97,9 +98,9 @@ mod export_import {
     fn invalid_relation_is_rejected() {
         let mut data = encoded_header(0, 0, 1, 1);
         data.extend_from_slice(&7u64.to_le_bytes()); // node weight
-        data.extend_from_slice(&7u64.to_le_bytes()); // source weight
+        data.extend_from_slice(&0u32.to_le_bytes()); // source index
         data.push(u8::MAX); // invalid relation
-        data.extend_from_slice(&7u64.to_le_bytes()); // target weight
+        data.extend_from_slice(&0u32.to_le_bytes()); // target index
 
         let err = match WotGraph::import(&data) {
             Ok(_) => panic!("invalid relation should be rejected"),
@@ -118,13 +119,34 @@ mod export_import {
         for relation in [Relation::Follow, Relation::Mute] {
             let mut data = encoded_header(0, 0, 1, 1);
             data.extend_from_slice(&7u64.to_le_bytes()); // node weight
-            data.extend_from_slice(&7u64.to_le_bytes()); // source weight
+            data.extend_from_slice(&0u32.to_le_bytes()); // source index
             data.push(relation as u8);
-            data.extend_from_slice(&7u64.to_le_bytes()); // target weight
+            data.extend_from_slice(&0u32.to_le_bytes()); // target index
 
             let graph = WotGraph::import(&data).unwrap();
             assert_eq!(graph.inner.raw_edges()[0].weight, relation as u8);
         }
+    }
+
+    #[test]
+    fn out_of_range_edge_index_is_rejected() {
+        let mut data = encoded_header(0, 0, 1, 1);
+        data.extend_from_slice(&7u64.to_le_bytes()); // node weight
+        data.extend_from_slice(&1u32.to_le_bytes()); // source index out of range
+        data.push(Relation::Follow as u8);
+        data.extend_from_slice(&0u32.to_le_bytes()); // target index
+
+        let err = match WotGraph::import(&data) {
+            Ok(_) => panic!("out-of-range edge index should be rejected"),
+            Err(err) => err,
+        };
+
+        assert!(matches!(
+            err,
+            crate::error::Error::GraphSerializationError(
+                crate::error::GraphSerializationError::NodeNotFound(1)
+            )
+        ));
     }
 
     #[test]
@@ -206,6 +228,39 @@ mod export_import {
                 read => Ok(read),
             }
         }
+    }
+
+    #[test]
+    fn duplicate_node_weights_round_trip() {
+        let mut graph = WotGraph::new();
+        let node1 = graph.add_node(7).unwrap();
+        let node2 = graph.add_node(7).unwrap();
+        let node3 = graph.add_node(8).unwrap();
+        graph.add_edge(node1, node3, Relation::Follow).unwrap();
+        graph.add_edge(node2, node3, Relation::Mute).unwrap();
+
+        let exported = graph.export().unwrap();
+        let imported = WotGraph::import(&exported).unwrap();
+
+        let nodes = |graph: &WotGraph| {
+            graph
+                .inner
+                .raw_nodes()
+                .iter()
+                .map(|node| node.weight)
+                .collect::<Vec<_>>()
+        };
+        let edges = |graph: &WotGraph| {
+            graph
+                .inner
+                .raw_edges()
+                .iter()
+                .map(|edge| (edge.source().index(), edge.target().index(), edge.weight))
+                .collect::<Vec<_>>()
+        };
+
+        assert_eq!(nodes(&imported), nodes(&graph));
+        assert_eq!(edges(&imported), edges(&graph));
     }
 
     #[test]

@@ -47,8 +47,8 @@ assert_eq!(graph.dump_wot(node1, node4, 2), 1);
 operates directly on the graph structure. In the exported binary format, after
 a 32-byte header (nodes capacity, edges capacity, node count and edge count as
 little-endian `u64` values), each node is stored as an **8**-byte weight (the
-xxHash64 of its public key) and each edge occupies **17** bytes (an **8**-byte
-source node weight, a **1**-byte relation, and an **8**-byte target node weight).
+xxHash64 of its public key) and each edge occupies **9** bytes (a **4**-byte
+source node index, a **1**-byte relation, and a **4**-byte target node index).
 
 To use `nostr-wot`, you'll need to import your graph into it and export it
 for future use. We provide a straightforward API for these operations. While

@@ -261,7 +261,7 @@ impl WotGraph {
 
     /// Calculates the total number of bytes needed for exporting the graph.
     fn export_capacity(&self) -> usize {
-        32 + (self.inner.raw_nodes().len() * 8) + (self.inner.raw_edges().len() * 17)
+        32 + (self.inner.raw_nodes().len() * 8) + (self.inner.raw_edges().len() * 9)
     }
 
     /// Export the graph nodes and edges in a binary format (little-endian).
@@ -272,7 +272,8 @@ impl WotGraph {
     /// - 8 bytes: number of nodes
     /// - 8 bytes: number of edges
     /// - N * 8 bytes: node weights
-    /// - E * 17 bytes: edges (8 bytes source, 1 byte relation, 8 bytes target)
+    /// - E * 9 bytes: edges (4 bytes source index, 1 byte relation, 4 bytes
+    ///   target index)
     #[inline]
     pub fn export(&self) -> Result<Vec<u8>, error::Error> {
         let mut buffer = Vec::with_capacity(self.export_capacity());

@@ -9,20 +9,18 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-use std::{
-    collections::HashMap,
-    io::{self, Cursor, Read, Write},
-};
+use std::io::{self, Cursor, Read, Write};
 
 use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
+use petgraph::graph::NodeIndex;
 
 use crate::{error::GraphSerializationError, relations::Relation};
 
 /// Maximum capacity preallocated from untrusted serialized capacities.
 ///
-/// At this cap, the node and edge vectors plus the node lookup map
-/// preallocate roughly 10 MiB in the worst case.
-pub(crate) const MAX_PREALLOCATED_CAPACITY: usize = 160 * 1024;
+/// At this cap, the node and edge vectors preallocate just under 10 MiB in
+/// the worst case.
+pub(crate) const MAX_PREALLOCATED_CAPACITY: usize = 284 * 1024;
 
 fn bounded_capacity(raw: u64) -> usize {
     usize::try_from(raw)
@@ -38,6 +36,15 @@ fn map_read_error(error: io::Error, expected_size: usize) -> crate::error::Error
     }
 }
 
+fn node_index(raw: u32, node_count: usize) -> Result<NodeIndex, GraphSerializationError> {
+    let index = usize::try_from(raw)
+        .ok()
+        .filter(|&index| index < node_count)
+        .ok_or(GraphSerializationError::NodeNotFound(u64::from(raw)))?;
+
+    Ok(NodeIndex::new(index))
+}
+
 /// Export the graph nodes and edges in a binary format (little-endian)
 ///
 /// Format:
@@ -46,7 +53,8 @@ fn map_read_error(error: io::Error, expected_size: usize) -> crate::error::Error
 /// - 8 bytes: number of nodes
 /// - 8 bytes: number of edges
 /// - N * 8 bytes: node weights
-/// - E * 17 bytes: edges (8 bytes source, 1 byte relation, 8 bytes target)
+/// - E * 9 bytes: edges (4 bytes source index, 1 byte relation, 4 bytes target
+///   index)
 pub fn export_graph<W: Write>(
     graph: &crate::GraphType,
     writer: &mut W,
@@ -68,9 +76,9 @@ pub fn export_graph<W: Write>(
 
     // Write edges
     for edge in edges {
-        writer.write_u64::<LittleEndian>(graph[edge.source()])?;
+        writer.write_u32::<LittleEndian>(edge.source().index() as u32)?;
         writer.write_u8(edge.weight)?;
-        writer.write_u64::<LittleEndian>(graph[edge.target()])?;
+        writer.write_u32::<LittleEndian>(edge.target().index() as u32)?;
     }
 
     Ok(())
@@ -96,7 +104,7 @@ pub fn import_graph<R: Read>(mut data: R) -> Result<crate::GraphType, crate::err
         .checked_mul(8)
         .and_then(|nodes_size| {
             num_edges
-                .checked_mul(17)
+                .checked_mul(9)
                 .and_then(|edges_size| nodes_size.checked_add(edges_size))
         })
         .and_then(|size| size.checked_add(32))
@@ -106,39 +114,31 @@ pub fn import_graph<R: Read>(mut data: R) -> Result<crate::GraphType, crate::err
 
     let mut graph = crate::GraphType::with_capacity(nodes_capacity, edges_capacity);
 
-    // Build a map for fast node lookup
-    let mut node_map = HashMap::with_capacity(nodes_capacity);
-
     // Read nodes
     for _ in 0..num_nodes {
         let weight = data
             .read_u64::<LittleEndian>()
             .map_err(|err| map_read_error(err, expected_size))?;
-        let idx = graph.add_node(weight);
-        node_map.insert(weight, idx);
+        graph.add_node(weight);
     }
 
     // Read edges
     for _ in 0..num_edges {
-        let source_weight = data
-            .read_u64::<LittleEndian>()
+        let source_index = data
+            .read_u32::<LittleEndian>()
             .map_err(|err| map_read_error(err, expected_size))?;
         let relation = Relation::try_from(
             data.read_u8()
                 .map_err(|err| map_read_error(err, expected_size))?,
         )?;
-        let target_weight = data
-            .read_u64::<LittleEndian>()
+        let target_index = data
+            .read_u32::<LittleEndian>()
             .map_err(|err| map_read_error(err, expected_size))?;
 
-        let source_idx = node_map
-            .get(&source_weight)
-            .ok_or(GraphSerializationError::NodeNotFound(source_weight))?;
-        let target_idx = node_map
-            .get(&target_weight)
-            .ok_or(GraphSerializationError::NodeNotFound(target_weight))?;
+        let source_idx = node_index(source_index, graph.node_count())?;
+        let target_idx = node_index(target_index, graph.node_count())?;
 
-        graph.add_edge(*source_idx, *target_idx, relation as u8);
+        graph.add_edge(source_idx, target_idx, relation as u8);
     }
 
     Ok(graph)

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Breaking Change
 
 - Change MSRV to 1.95.0 - by Awiteb
+- Serialize edges by u32 node index - by Awiteb
 
 ### Dependencies
 
