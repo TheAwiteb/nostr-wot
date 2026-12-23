@@ -30,9 +30,9 @@ let node3 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
 let node4 = graph.add_node_pkey(&Keys::generate().public_key()).unwrap();
 
 // Define the relationships between nodes
-graph.add_edge(node1, node2, Relation::Follow);
-graph.add_edge(node2, node3, Relation::Follow);
-graph.add_edge(node3, node4, Relation::Follow);
+graph.add_edge(node1, node2, Relation::Follow).unwrap();
+graph.add_edge(node2, node3, Relation::Follow).unwrap();
+graph.add_edge(node3, node4, Relation::Follow).unwrap();
 
 // Evaluate the WoT score between node1 and node4 with different hop limits
 // With a hop limit of 1, node1 only follows node2 and doesn't reach node4, so the score is 0.
@@ -43,11 +43,12 @@ assert_eq!(graph.dump_wot(node1, node4, 2), 1);
 
 ## Import and Export
 
-`nostr-wot` is designed for speed by avoiding a database interface, instead, it
-operates directly on the graph structure. Each node is compactly stored at 12
-bytes (comprising a node ID of **4** bytes and a label of **8** bytes), while
-each edge occupies just 13 bytes (with an edge ID of **4** bytes, source ID of
-**4** bytes, target ID of **4** bytes, and a relation of **1** byte).
+`nostr-wot` is designed for speed by avoiding a database interface; instead, it
+operates directly on the graph structure. In the exported binary format, after
+a 32-byte header (nodes capacity, edges capacity, node count and edge count as
+little-endian `u64` values), each node is stored as an **8**-byte weight (the
+xxHash64 of its public key) and each edge occupies **17** bytes (an **8**-byte
+source node weight, a **1**-byte relation, and an **8**-byte target node weight).
 
 To use `nostr-wot`, you'll need to import your graph into it and export it
 for future use. We provide a straightforward API for these operations. While
@@ -60,21 +61,38 @@ don't have to deal with C dependencies, simply compile and run.
 ### Export
 
 ```rust
-// ... (your graph somewhere in the scope)
+use std::env::temp_dir;
+
+use nostr_wot::WotGraph;
+
+let graph = WotGraph::new();
+let path = temp_dir().join("nostr_wot_export.gz");
+
 // Export the graph as gzip-compressed bytes
 let exported_graph = graph.export_gzip().unwrap();
 // Export the graph to a gzip-compressed file
-graph.export_to_file_gzip("filename.nostr_wot.gz").unwrap();
+graph.export_to_file_gzip(&path).unwrap();
+
+std::fs::remove_file(path).unwrap();
 ```
 
 ### Import
 
 ```rust
-// ... (your exported graph somewhere in the scope)
+use std::env::temp_dir;
+
+use nostr_wot::WotGraph;
+
+let path = temp_dir().join("nostr_wot_import.gz");
+let exported_graph = WotGraph::new().export_gzip().unwrap();
+WotGraph::new().export_to_file_gzip(&path).unwrap();
+
 // Import the graph from gzip-compressed bytes
 let graph = WotGraph::import_gzip(&exported_graph).unwrap();
 // Import the graph from a gzip-compressed file
-let graph = WotGraph::import_from_file_gzip("filename.nostr_wot.gz").unwrap();
+let graph = WotGraph::import_from_file_gzip(&path).unwrap();
+
+std::fs::remove_file(path).unwrap();
 ```
 
 ## License
