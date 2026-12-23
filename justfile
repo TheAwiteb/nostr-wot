@@ -13,6 +13,7 @@ _default:
     cargo fmt -- --check
     cargo clippy -- -D warnings
     cargo doc --no-deps
+    cargo test -- -q
     cargo-deny check all
     RUST_LOG=error taplo fmt --check
 
