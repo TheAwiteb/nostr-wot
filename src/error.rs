@@ -16,8 +16,6 @@ use std::collections::TryReserveError;
 pub enum GraphSerializationError {
     #[error("Invalid data: insufficient bytes (expected at least {0}, got less)")]
     InsufficientData(usize),
-    #[error("Invalid format: missing separator between nodes and edges")]
-    InvalidFormat,
     #[error("Node not found in graph: {0}")]
     NodeNotFound(u64),
 }
