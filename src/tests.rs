@@ -4,6 +4,8 @@ use petgraph::{Direction, graph::NodeIndex};
 use crate::{WotGraph, relations::Relation};
 
 mod export_import {
+    use std::io::{self, Cursor, Read};
+
     use super::*;
 
     #[test]
@@ -142,6 +144,68 @@ mod export_import {
     fn invalid_gzip() {
         let invalid_data = [7; 60]; // Not a valid gzipped graph
         assert!(WotGraph::import_gzip(&invalid_data).is_err());
+    }
+
+    #[test]
+    fn header_io_error_is_not_masked_as_insufficient_data() {
+        let err = match crate::parser::import_graph(FailingReader) {
+            Ok(_) => panic!("I/O error should fail the import"),
+            Err(err) => err,
+        };
+
+        assert!(matches!(
+            err,
+            crate::error::Error::Io(err) if err.kind() == io::ErrorKind::BrokenPipe
+        ));
+    }
+
+    #[test]
+    fn body_io_error_is_not_masked_as_insufficient_data() {
+        let reader = HeaderThenErrorReader(Cursor::new(encoded_header(0, 0, 1, 0)));
+        let err = match crate::parser::import_graph(reader) {
+            Ok(_) => panic!("I/O error should fail the import"),
+            Err(err) => err,
+        };
+
+        assert!(matches!(
+            err,
+            crate::error::Error::Io(err) if err.kind() == io::ErrorKind::BrokenPipe
+        ));
+    }
+
+    #[test]
+    fn truncated_node_data_returns_insufficient_data() {
+        let data = encoded_header(0, 0, 1, 0);
+        let err = match WotGraph::import(data.as_slice()) {
+            Ok(_) => panic!("truncated graph should fail"),
+            Err(err) => err,
+        };
+
+        assert!(matches!(
+            err,
+            crate::error::Error::GraphSerializationError(
+                crate::error::GraphSerializationError::InsufficientData(40)
+            )
+        ));
+    }
+
+    struct FailingReader;
+
+    impl Read for FailingReader {
+        fn read(&mut self, _buf: &mut [u8]) -> io::Result<usize> {
+            Err(io::Error::new(io::ErrorKind::BrokenPipe, "simulated error"))
+        }
+    }
+
+    struct HeaderThenErrorReader(Cursor<Vec<u8>>);
+
+    impl Read for HeaderThenErrorReader {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            match self.0.read(buf)? {
+                0 => Err(io::Error::new(io::ErrorKind::BrokenPipe, "simulated error")),
+                read => Ok(read),
+            }
+        }
     }
 
     #[test]

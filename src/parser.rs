@@ -11,7 +11,7 @@
 
 use std::{
     collections::HashMap,
-    io::{Cursor, Read, Write},
+    io::{self, Cursor, Read, Write},
 };
 
 use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
@@ -28,6 +28,14 @@ fn bounded_capacity(raw: u64) -> usize {
     usize::try_from(raw)
         .unwrap_or(usize::MAX)
         .min(MAX_PREALLOCATED_CAPACITY)
+}
+
+fn map_read_error(error: io::Error, expected_size: usize) -> crate::error::Error {
+    if error.kind() == io::ErrorKind::UnexpectedEof {
+        GraphSerializationError::InsufficientData(expected_size).into()
+    } else {
+        crate::error::Error::Io(error)
+    }
 }
 
 /// Export the graph nodes and edges in a binary format (little-endian)
@@ -72,7 +80,7 @@ pub fn export_graph<W: Write>(
 pub fn import_graph<R: Read>(mut data: R) -> Result<crate::GraphType, crate::error::Error> {
     let mut header = [0u8; 32];
     data.read_exact(&mut header)
-        .map_err(|_| GraphSerializationError::InsufficientData(32))?;
+        .map_err(|err| map_read_error(err, 32))?;
     let mut header = Cursor::new(header);
 
     // The serialized capacities come from untrusted input, so clamp them before
@@ -105,7 +113,7 @@ pub fn import_graph<R: Read>(mut data: R) -> Result<crate::GraphType, crate::err
     for _ in 0..num_nodes {
         let weight = data
             .read_u64::<LittleEndian>()
-            .map_err(|_| GraphSerializationError::InsufficientData(expected_size))?;
+            .map_err(|err| map_read_error(err, expected_size))?;
         let idx = graph.add_node(weight);
         node_map.insert(weight, idx);
     }
@@ -114,14 +122,14 @@ pub fn import_graph<R: Read>(mut data: R) -> Result<crate::GraphType, crate::err
     for _ in 0..num_edges {
         let source_weight = data
             .read_u64::<LittleEndian>()
-            .map_err(|_| GraphSerializationError::InsufficientData(expected_size))?;
+            .map_err(|err| map_read_error(err, expected_size))?;
         let relation = Relation::try_from(
             data.read_u8()
-                .map_err(|_| GraphSerializationError::InsufficientData(expected_size))?,
+                .map_err(|err| map_read_error(err, expected_size))?,
         )?;
         let target_weight = data
             .read_u64::<LittleEndian>()
-            .map_err(|_| GraphSerializationError::InsufficientData(expected_size))?;
+            .map_err(|err| map_read_error(err, expected_size))?;
 
         let source_idx = node_map
             .get(&source_weight)
