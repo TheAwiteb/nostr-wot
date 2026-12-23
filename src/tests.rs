@@ -264,6 +264,74 @@ mod export_import {
     }
 
     #[test]
+    fn removed_edges_are_not_exported() {
+        let mut graph = WotGraph::new();
+        let first = graph.add_node(10).unwrap();
+        let second = graph.add_node(20).unwrap();
+        let third = graph.add_node(30).unwrap();
+        let _ = graph.add_edge(first, second, Relation::Follow).unwrap();
+        let removed_edge = graph.add_edge(second, third, Relation::Mute).unwrap();
+        let _ = graph.add_edge(third, first, Relation::Follow).unwrap();
+
+        graph.inner_mut().remove_edge(removed_edge);
+        assert_eq!(graph.inner().raw_edges().len(), 2);
+
+        let exported = graph.export().unwrap();
+        assert_eq!(exported.len(), 32 + 3 * 8 + 2 * 9);
+
+        let imported = WotGraph::import(&exported).unwrap();
+        let edges: Vec<_> = imported
+            .inner()
+            .raw_edges()
+            .iter()
+            .map(|edge| {
+                (
+                    imported.inner()[edge.source()],
+                    edge.weight,
+                    imported.inner()[edge.target()],
+                )
+            })
+            .collect();
+
+        assert_eq!(edges.len(), 2);
+        assert!(edges.contains(&(10, Relation::Follow as u8, 20)));
+        assert!(edges.contains(&(30, Relation::Follow as u8, 10)));
+        assert!(!edges.contains(&(20, Relation::Mute as u8, 30)));
+    }
+
+    #[test]
+    fn removed_nodes_are_not_exported() {
+        let mut graph = WotGraph::new();
+        let first = graph.add_node(10).unwrap();
+        let removed = graph.add_node(20).unwrap();
+        let last = graph.add_node(30).unwrap();
+        let _ = graph.add_edge(first, last, Relation::Follow).unwrap();
+        let _ = graph.add_edge(last, removed, Relation::Mute).unwrap();
+
+        graph.inner_mut().remove_node(removed);
+        assert_eq!(graph.inner().raw_nodes().len(), 2);
+        assert_eq!(graph.inner().raw_edges().len(), 1);
+
+        let exported = graph.export().unwrap();
+        assert_eq!(exported.len(), 32 + 2 * 8 + 9);
+
+        let imported = WotGraph::import(&exported).unwrap();
+        let nodes: Vec<u64> = imported
+            .inner()
+            .raw_nodes()
+            .iter()
+            .map(|node| node.weight)
+            .collect();
+        assert_eq!(nodes, vec![10, 30]);
+
+        let edges = imported.inner().raw_edges();
+        assert_eq!(edges.len(), 1);
+        assert_eq!(imported.inner()[edges[0].source()], 10);
+        assert_eq!(imported.inner()[edges[0].target()], 30);
+        assert_eq!(edges[0].weight, Relation::Follow as u8);
+    }
+
+    #[test]
     fn roundtrip_complex_graph() {
         let mut graph = WotGraph::new();
         // Add multiple nodes and edges
@@ -554,6 +622,52 @@ mod basic_operations {
         assert_eq!(
             graph.count_neighbors_in_hops(p1, p5, Relation::Follow, 3),
             3
+        );
+    }
+
+    #[test]
+    fn hop_count_ignores_removed_edges() {
+        let mut graph = WotGraph::new();
+        let source = graph.add_node(1).unwrap();
+        let middle = graph.add_node(2).unwrap();
+        let target = graph.add_node(3).unwrap();
+        let _ = graph.add_edge(source, middle, Relation::Follow).unwrap();
+        let removed_edge = graph.add_edge(middle, target, Relation::Follow).unwrap();
+
+        assert_eq!(
+            graph.count_neighbors_in_hops(source, target, Relation::Follow, 2),
+            1
+        );
+
+        graph.inner_mut().remove_edge(removed_edge);
+        assert_eq!(
+            graph.count_neighbors_in_hops(source, target, Relation::Follow, 2),
+            0
+        );
+    }
+
+    #[test]
+    fn hop_count_returns_zero_for_removed_nodes() {
+        let mut graph = WotGraph::new();
+        let source = graph.add_node(1).unwrap();
+        let target = graph.add_node(2).unwrap();
+        let _ = graph.add_edge(source, target, Relation::Follow).unwrap();
+
+        graph.inner_mut().remove_node(target);
+        assert_eq!(
+            graph.count_neighbors_in_hops(source, target, Relation::Follow, 1),
+            0
+        );
+
+        let mut graph = WotGraph::new();
+        let target = graph.add_node(1).unwrap();
+        let source = graph.add_node(2).unwrap();
+        let _ = graph.add_edge(source, target, Relation::Follow).unwrap();
+
+        graph.inner_mut().remove_node(source);
+        assert_eq!(
+            graph.count_neighbors_in_hops(source, target, Relation::Follow, 1),
+            0
         );
     }
 }

@@ -63,9 +63,7 @@ pub impl crate::GraphType {
         max_hops: u8,
     ) -> usize {
         // Early return if either node doesn't exist in the graph
-        if self.raw_nodes().get(source.index()).is_none()
-            || self.raw_nodes().get(target.index()).is_none()
-        {
+        if self.node_weight(source).is_none() || self.node_weight(target).is_none() {
             return 0;
         }
 
