@@ -105,7 +105,7 @@ The data pipeline is:
 - `scripts/fetch_nak_data.sh` collects kind 10002 relay list events, discovers
   relays from them, and fetches unencrypted kind 3 follow lists and kind 10000
   mute lists for a root pubkey and its follows into `benches/data/nak/*.jsonl`.
-- `scripts/build_nak_graph.sh` uses the `nak_wot_graph` binary to build the
+- `scripts/build_nak_graph.sh` uses the `bench-builder` package to build the
   graph from the stored JSONL files into gitignored `.nostr_wot` / `.gz` files.
 - `scripts/bench.sh` builds the graph and runs the Criterion benchmarks.
 

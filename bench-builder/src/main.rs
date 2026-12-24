@@ -66,14 +66,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1);
     let root_hex = args
         .next()
-        .ok_or("usage: nak_wot_graph <root_pubkey_hex> <output_file> <events.jsonl>...")?;
+        .ok_or("usage: bench-builder <root_pubkey_hex> <output_file> <events.jsonl>...")?;
     let output_path = args
         .next()
-        .ok_or("usage: nak_wot_graph <root_pubkey_hex> <output_file> <events.jsonl>...")?;
+        .ok_or("usage: bench-builder <root_pubkey_hex> <output_file> <events.jsonl>...")?;
     let input_paths: Vec<_> = args.collect();
     if input_paths.is_empty() {
         return Err(
-            "usage: nak_wot_graph <root_pubkey_hex> <output_file> <events.jsonl>...".into(),
+            "usage: bench-builder <root_pubkey_hex> <output_file> <events.jsonl>...".into(),
         );
     }
 

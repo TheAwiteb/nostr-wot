@@ -47,7 +47,7 @@ Requires `nak`, `jq`, `perl`, and network access:
 The build script creates `root_wot.nostr_wot` and `root_wot.nostr_wot.gz` from
 the stored JSONL data without touching the network.
 
-`nak_wot_graph` can also be invoked directly:
+`bench-builder` can also be invoked directly:
 
 ```sh
 cargo run --release --package bench-builder -- \
