@@ -19,6 +19,8 @@ use std::{
 };
 
 use flate2::{Compression, read::GzDecoder, write::GzEncoder};
+// export upstream petgraph crate
+pub use petgraph;
 use petgraph::{
     Direction,
     graph::{DiGraph, EdgeIndex, NodeIndex},
