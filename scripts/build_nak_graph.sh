@@ -7,13 +7,13 @@ REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 cd "${REPO_DIR}"
 
-cargo run --release --bin nak_wot_graph -- \
+cargo run --release --package bench-builder -- \
     "${ROOT_PUBKEY}" \
     "benches/data/root_wot.nostr_wot" \
     "benches/data/nak/list_events.jsonl" \
     "benches/data/nak/root_events.jsonl"
 
-cargo run --release --bin nak_wot_graph -- \
+cargo run --release --package bench-builder -- \
     "${ROOT_PUBKEY}" \
     "benches/data/root_wot.nostr_wot.gz" \
     "benches/data/nak/list_events.jsonl" \

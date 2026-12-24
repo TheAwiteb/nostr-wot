@@ -2,17 +2,20 @@ use std::{
     collections::{HashMap, HashSet},
     env,
     fs::{self, File},
-    io::{self, BufRead, BufReader},
+    io::{BufRead, BufReader},
     path::Path,
 };
 
-use flate2::read::GzDecoder;
 use nostr::{
     event::{Event, Kind},
     key::PublicKey,
 };
-use nostr_wot::{WotGraph, relations::Relation, utils};
-use petgraph::{Direction, graph::NodeIndex};
+use nostr_wot::{
+    WotGraph,
+    petgraph::{Direction, graph::NodeIndex},
+    relations::Relation,
+    utils,
+};
 
 #[derive(Clone)]
 struct ListEvent {
@@ -32,14 +35,6 @@ fn content_is_unencrypted(content: &str) -> bool {
         || content.contains("://")
 }
 
-fn open_reader(path: &str) -> io::Result<Box<dyn BufRead>> {
-    let file = File::open(path)?;
-    if path.ends_with(".gz") {
-        Ok(Box::new(BufReader::new(GzDecoder::new(file))))
-    } else {
-        Ok(Box::new(BufReader::new(file)))
-    }
-}
 
 fn get_or_add(
     graph: &mut WotGraph,
@@ -90,7 +85,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut invalid_skipped = 0usize;
 
     for path in &input_paths {
-        let reader = open_reader(path)?;
+        let reader = BufReader::new(File::open(path)?);
         for line in reader.lines() {
             let line = line?;
             let line = line.trim();

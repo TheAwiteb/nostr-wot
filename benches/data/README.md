@@ -50,13 +50,12 @@ the stored JSONL data without touching the network.
 `nak_wot_graph` can also be invoked directly:
 
 ```sh
-cargo run --release --bin nak_wot_graph -- \
+cargo run --release --package bench-builder -- \
   <root_pubkey_hex> \
   benches/data/root_wot.nostr_wot \
   benches/data/nak/list_events.jsonl \
   benches/data/nak/root_events.jsonl
 ```
 
-Input files ending in `.gz` are decompressed automatically; output paths ending
-in `.gz` are gzip-compressed.
+Output paths ending in `.gz` are gzip-compressed.
 

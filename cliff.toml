@@ -45,6 +45,10 @@ filter_unconventional = false
 # Assigns commits to groups.
 # Optionally sets the commit's scope and can decide to exclude commits from further processing.
 commit_parsers = [
+  # Skip "Update `nostr` to 0.45 - by Eduardo Cavazos" because we removed
+  # `nostr` crate before the next version
+  { sha = "b338f67c5f314a49e6f439031634da5c5f4284da", skip = true },
+
   { message = '^.*!:', group = "Breaking Change" },
   { message = '^feat', group = "Added" },
   { message = '^deprecate', group = "Deprecated" },

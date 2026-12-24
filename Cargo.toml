@@ -1,3 +1,6 @@
+[workspace]
+members = ["bench-builder"]
+
 [package]
 name         = "nostr-wot"
 description  = "lightweight nostr Web of Trust library"
@@ -16,7 +19,6 @@ flate2 = { version = "1.1.11", default-features = false, features = [
 
 byteorder   = "1.5.1"
 easy-ext    = "1.0.3"
-nostr       = ">=0.44.0, <0.46.0"
 petgraph    = { version = "0.8.3", features = ["rayon"] }
 thiserror   = "2.0.23"
 xxhash-rust = { version = "0.8.21", features = ["xxh64"] }
