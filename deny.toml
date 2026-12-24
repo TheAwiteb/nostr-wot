@@ -8,7 +8,6 @@ deny = [
   { crate = "cmake", use-instead = "cc" },
 ]
 skip = [
-  { crate = "bitcoin-internals@0.6.0", reason = "bitcoin_hashes uses this old version" },
   { crate = "hashbrown@0.15.5", reason = "petgraph uses this old version" },
 ]
 
@@ -18,13 +17,5 @@ unknown-git      = "deny"
 
 [licenses]
 confidence-threshold = 0.93
-allow = [
-  "0BSD",
-  "Apache-2.0",
-  "BSL-1.0",
-  "CC0-1.0",
-  "MIT",
-  "Unicode-3.0",
-  "Zlib",
-]
-private.ignore = false
+allow                = ["0BSD", "Apache-2.0", "BSL-1.0", "MIT", "Unicode-3.0", "Zlib"]
+private.ignore       = false
